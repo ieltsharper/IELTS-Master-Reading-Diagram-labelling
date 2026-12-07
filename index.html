@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Master Reading - Diagram Labelling</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;background:#f7f5f2;padding:0;font-size:15px;color:#1c1917}
+  .stage{display:grid;grid-template-columns:1fr 1fr}
+  .pane{padding:20px 26px}
+  .pane.left{background:#faf8f5;border-right:1px solid #e7e5e4}
+  .pane.right{background:#fff}
+  .pane-label{font-size:.72em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#78716c;margin-bottom:10px}
+  .bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:14px;background:#fff;border-top:1px solid #e7e5e4;padding:8px 16px}
+  body{padding-bottom:64px}
+  @media (min-width:900px){
+    body{height:100vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+    .stage{flex:1;min-height:0}
+    .pane{overflow-y:auto}
+    .bottombar{position:static;flex:none}
+  }
+  @media (max-width:899px){.stage{grid-template-columns:1fr}.pane.left{border-right:none;border-bottom:1px solid #e7e5e4}.ih-topbar{position:static!important}}
+  h1{font-size:1.3em;color:#f96c1b;margin-bottom:6px}
+  .intro{background:#faf8f5;border-left:4px solid #c2410c;padding:12px 15px;margin:14px 0 18px;font-size:.92em;border-radius:4px}
+  .chips{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 0}
+  .chip{flex:none;min-width:48px;padding:7px 12px;border:1px solid #d6d3d1;border-radius:10px;background:#fff;color:#1c1917;font-size:.82em;font-weight:600;cursor:pointer}
+  .chip.cur{border-color:#c2410c;background:#fff7ed;color:#c2410c}
+  .chip.done{background:#e6f9f0;border-color:#22c55e;color:#166534}
+  .chip.part{background:#fff8e1;border-color:#f59e0b;color:#92400e}
+  .total{font-size:.8em;color:#57534e;white-space:nowrap;flex:none}
+  .exercise-title{font-size:1.1em;font-weight:700;color:#c2410c;margin-bottom:10px;border-bottom:2px solid #fde3c8;padding-bottom:5px}
+  .passage{line-height:1.7;font-size:.96em}
+  .passage p+p{margin-top:10px}
+  .instr{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:.9em;line-height:1.55}
+  .instr p+p{margin-top:3px}
+  .opts{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:10px 16px;margin-bottom:14px;font-size:.9em;line-height:1.7}
+  .opts b{color:#c2410c}
+  .question{margin-bottom:12px;padding:12px 14px;border:1px solid #e7e5e4;border-radius:6px;background:#fafaf9}
+  .question .q{font-weight:600;display:block;margin-bottom:7px;font-size:.93em}
+  .question select,.question input[type=text]{width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:5px;font-size:.92em;background:#fff;color:#1c1917}
+  .question select:disabled,.question input:disabled{background:#f5f5f4}
+  .choice{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:.92em;cursor:pointer}
+  .choice input{margin-top:3px}
+  .feedback{margin-top:8px;font-size:.88em;padding:8px 10px;border-radius:4px;display:none}
+  .correct{background:#e6f9f0;border-left:4px solid #22c55e;color:#166534}
+  .incorrect{background:#fff1f1;border-left:4px solid #ef4444;color:#991b1b}
+  .btn-row{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+  button.act{padding:11px 24px;border:none;border-radius:12px;cursor:pointer;font-size:.95em;font-weight:600}
+  button.act:hover{opacity:.88}
+  #checkBtn{background:#c2410c;color:#fff}
+  #retryBtn{background:#e7e5e4;color:#1c1917;display:none}
+  .nav{background:#fff;border:1px solid #e7e5e4;color:#1c1917}
+  #scoreBox{display:none;margin-top:16px;padding:14px 18px;background:#fff7ed;border-radius:8px;border-left:4px solid #c2410c}
+  .score-num{font-size:1.4em;font-weight:700;color:#c2410c}
+  .ih-topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #e7e5e4;padding:10px 20px;margin:0}
+  .ih-brand{display:inline-flex;align-items:center;gap:10px;color:#f96c1b;font-weight:700;font-size:1.05rem;text-decoration:none}
+  .ih-mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#c2410c;color:#fff;font-size:.8rem;font-weight:800;flex:none}
+  .ih-page{margin-left:auto;color:#78716c;font-weight:700;font-size:.9rem;white-space:nowrap}
+  .ih-link{color:#1c1917;font-weight:600;font-size:.88rem;text-decoration:none;border:1px solid #e7e5e4;border-radius:12px;padding:6px 12px}
+  .ih-link:hover{background:#fff7ed}
+  .gstim{border:1px solid #e7e5e4;border-radius:8px;background:#fff;padding:12px 16px;margin-bottom:14px;line-height:2}
+  .gstim p{margin:4px 0}.gh{font-weight:700}
+  .gapq{display:inline-block;white-space:nowrap;vertical-align:middle;line-height:1.4}
+  .gapq .gnum{display:inline-block;min-width:1.6em;font-weight:700;color:#c2410c;text-align:right;margin-right:4px}
+  .gapq .feedback{display:inline!important;margin:0 0 0 6px;padding:2px 8px;white-space:normal}
+  input.gap,select.gap{font:inherit;padding:3px 8px;border:1px solid #d6d3d1;border-radius:6px;background:#fff}
+  input.gap{width:11em}
+  .gtable{border-collapse:collapse;width:100%;margin:8px 0;line-height:1.6}
+  .gtable th,.gtable td{border:1px solid #d6d3d1;padding:8px 10px;vertical-align:top;text-align:left}
+  .gtable th{background:#faf8f5}
+  .gtable{table-layout:fixed}.gtable td,.gtable th{overflow-wrap:anywhere}
+  .gtable .gapq{display:flex;align-items:center;white-space:normal}.gtable input.gap,.gtable select.gap{width:100%;min-width:0;box-sizing:border-box}
+  .gflow{display:flex;flex-direction:column;align-items:center;gap:0;margin:8px 0}
+  .gbox{border:1px solid #d6d3d1;border-radius:8px;background:#faf8f5;padding:8px 14px;line-height:1.6;max-width:100%}
+  .garrow{color:#c2410c;line-height:1.3;font-size:1.1em}
+  .glist{margin:6px 0 6px 22px}
+  .gimg{margin:0 0 12px;text-align:center;border:1px solid #e7e5e4;border-radius:8px;background:#fff;padding:10px}
+  .gimg img{max-width:100%;height:auto}
+  .gans{display:flex;flex-wrap:wrap;gap:10px 18px;border:1px solid #e7e5e4;border-radius:8px;background:#fff;padding:12px 16px;margin-bottom:14px}
+  .gans .gapq{display:inline-flex;align-items:center}
+</style>
+<link rel="stylesheet" href="ih-annotate.css">
+</head>
+<body>
+<nav class="ih-topbar" aria-label="IELTS Harper">
+  <a class="ih-link" href="https://ieltsharper.github.io/portal/" aria-label="Back to the portal" title="Back to the portal">&larr;</a>
+  <a class="ih-brand" href="https://ieltsharper.github.io/portal/"><span class="ih-mark" aria-hidden="true">IH</span>IELTS Harper Portal</a>
+  <span class="ih-page">Master Reading - Diagram labelling</span>
+</nav>
+<div class="stage">
+<section class="pane left exercise" id="passagePane" aria-label="Passage"></section>
+<section class="pane right" id="rightPane" aria-label="Questions">
+  <h1>Diagram Labelling</h1>
+  <div class="intro">Read the passage, then label the diagram. Type your answers in the boxes below the picture; the numbers match the picture. Obey the word limit.</div>
+  <div class="exercise" id="exercise"></div>
+  <div class="btn-row">
+    <button class="act nav" id="prevBtn">&larr; Previous</button>
+    <button class="act" id="checkBtn">Check answers</button>
+    <button class="act" id="retryBtn">Try again</button>
+    <button class="act nav" id="nextBtn">Next &rarr;</button>
+  </div>
+  <div id="scoreBox"></div>
+</section>
+</div>
+<footer class="bottombar" aria-label="Exercises">
+  <div class="total" id="total"></div>
+  <div class="chips" id="chips"></div>
+</footer>
+<script>
+const KIND = "gap";
+const STORE = "ih-ielts-master-reading-diagram-labelling";
+const EXERCISES = [{"id": "1.3", "passage": ["The central support structure of a skyscraper is its steel skeleton. Metal beams are riveted end to end to form vertical columns. At each floor level, these vertical columns are connected to horizontal girder beams. Many buildings also have diagonal beams running between the girders, for extra structural support. In a typical skyscraper substructure, each vertical column sits on a spread footing. The column rests directly on a cast-iron plate, which sits on top of a grillage. This is basically a stack of horizontal steel beams, lined side by side in two or more layers. The grillage rests on a thick concrete pad which is on the soil. Once the steel is in place, the entire structure is covered with concrete."], "instr": ["Label the diagram below. Choose NO MORE THAN THREE WORDS from the passage for each answer."], "stimulus": [], "key": ["spread footing", "vertical column", "cast-iron plate", "grillage", "(thick) concrete pad"], "image": "images/ex-1.3.png"}, {"id": "1.4", "passage": ["Most hydropower plants rely on a dam that holds back water, creating a large reservoir behind it. Often, this reservoir is used as a recreational lake and is also known as the intake. Gates on the dam open and gravity pulls the water through the penstock, a line of pipe that leads to the turbine. Water builds up pressure as it flows through this pipe. The water strikes and turns the large blades of a turbine, which is attached to a generator above it by way of a shaft. As the turbine blades turn, so do a series of magnets inside the generator producing alternating current (AC) by moving electrons. The transformer, located inside the powerhouse, takes the AC and converts it to higher-voltage current."], "instr": ["Label the diagram below. Write ONE WORD ONLY from the text for each answer."], "stimulus": [], "key": ["intake", "magnets", "penstock", "shaft", "powerhouse"], "image": "images/ex-1.4.png"}, {"id": "1.5", "passage": ["There are about 80 ancient pyramids in Egypt. The Great Pyramid at Gizeh, which King Cheops built as his tomb 5000 years ago, holds the most interest. It stands with two other pyramids on a slight rise overlooking the River Nile. At the centre of the pyramid is the King's Chamber and leading down from there is a long narrow area known as the Grand Gallery The pyramid covers 13 acres and contains 2,300,000 blocks of limestone, each weighing an average of 1.5 tons. Its pyramidal form has a perfectly square base with sides of 756 feet and a height of 481 feet. Situated directly below the King's Chamber is the Queen's Chamber and there are two air channels leading upwards from the centre of the pyramid to the outside."], "instr": ["Label the diagram below. Choose NO MORE THAN THREE WORDS AND/OR NUMBERS from the passage for each answer."], "stimulus": [], "key": ["Grand Gallery", "481 feet", "Queen's Chamber", "air channels"], "labels": [4, 5, 6, 7], "image": "images/ex-1.5.png"}, {"id": "1.7", "passage": ["The mechanisms used by whales to produce sound vary from one species to another. Most whales produce whale sounds by passing air through a structure in the head called the phonic lips. The lips vibrate as the air passes through them and these vibrations can be consciously controlled with great sensitivity. They pass through to the melon of the head, which shapes and directs the sound into a beam for echolocation. The air may be recycled back to be used for sound creation yet again, or passed out through the blowhole. All toothed whales, except for the Sperm Whale, have two sets of phonic lips; therefore they are capable of making two sounds independently. Baleen Whales do not have phonic lip structures, only a larynx that appears to play a role in producing whale sound."], "instr": ["Label the diagram below. Choose NO MORE THAN TWO WORDS from the passage for each answer."], "stimulus": [], "key": ["phonic lips", "melon", "echolocation"], "image": "images/ex-1.7.png"}, {"id": "1.16", "passage": ["Isaac Newton's invention of the reflecting telescope is often seen as a defining moment in the study of astronomy, but in fact he only enhanced it; the original telescope was invented in 1608 by the Dutchman Lippershey who used a convex lens in a tube focusing light into an eyepiece. The first telescopes were seen as an important military invention to detect the distant approach of enemy soldiers before Galileo used one to observe the night sky. Newton discovered that a concave mirror reflecting light onto a flat secondary mirror gave an enhanced image, which allowed a much more accurate view of the heavens. Furthermore, mirrors were easier to manufacture than lenses and could be made larger, thus increasing the ability of astronomers to chart the movements of the stars and planets. Yet it was Newton's discovery of the laws of gravity that explained why the planets move the way they do. It also enabled two astronomers in the 20th century to predict the existence, before it was seen in telescopes, of another small, outer asteroid, Pluto (at first classified as a planet), by observing slight variations in the orbit of Uranus."], "instr": ["The diagrams show the basic differences between Lippershey's and Newton's designs for a telescope. Label the diagram below. Choose NO MORE THAN THREE WORDS from the passage for each answer."], "stimulus": [], "key": ["convex lens", "eyepiece", "concave mirror", "flat secondary mirror"], "labels": [24, 25, 26, 27], "image": "images/ex-1.16.png"}];
+const SA_ALTS = {"1.3": [["spread footing"], ["vertical column"], ["cast iron plate"], ["grillage"], ["concrete pad", "thick concrete pad"]], "1.4": [["intake"], ["magnets"], ["penstock"], ["shaft"], ["powerhouse"]], "1.5": [["grand gallery"], ["481 feet"], ["queen s chamber"], ["air channels"]], "1.7": [["phonic lips"], ["melon"], ["echolocation"]], "1.16": [["convex lens"], ["eyepiece"], ["concave mirror"], ["flat secondary mirror"]]};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9£%$ ]+/g, " ").replace(/\s+/g, " ").trim();
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) {}
+let cur = 0;
+
+function setLetters(k) { return Array.isArray(k) ? k : [k]; }
+
+const gapCtl = (e, n) => {
+  const i = n - 1;
+  if (e.bank) return '<span class="gapq" data-i="' + i + '"><span class="gnum">' + (e.labels ? e.labels[i] : n) + '</span><select class="gap"><option value="">--</option>' + e.bank.map((b) => '<option value="' + esc(b[0]) + '">' + esc(b[0] === b[1] ? b[1] : b[0] + " - " + b[1]) + "</option>").join("") + '</select><span class="feedback"></span></span>';
+  return '<span class="gapq" data-i="' + i + '"><span class="gnum">' + (e.labels ? e.labels[i] : n) + '</span><input class="gap" type="text" autocomplete="off" spellcheck="false" /><span class="feedback"></span></span>';
+};
+const gapTxt = (e, s) => esc(s).replace(/\{(\d+)\}/g, (m, n) => gapCtl(e, +n));
+function gapStim(e) {
+  let h = "";
+  if (e.bank) h += '<div class="opts">' + e.bank.map((b) => (b[0] === b[1] ? esc(b[1]) : "<b>" + esc(b[0]) + "</b> " + esc(b[1]))).join(" &nbsp;&middot;&nbsp; ") + "</div>";
+  if (e.image) {
+    h += '<figure class="gimg"><img src="' + esc(e.image) + '" alt="Diagram for this exercise" /></figure>';
+    const tb = e.stimulus.filter((b) => b.type === "table");
+    if (!tb.length) {
+      h += '<div class="gans">';
+      for (let n = 1; n <= e.key.length; n++) h += gapCtl(e, n);
+      return h + "</div>";
+    }
+    e = Object.assign({}, e, { stimulus: tb });
+  }
+  h += '<div class="gstim">';
+  e.stimulus.forEach((b) => {
+    if (b.type === "heading") h += '<p class="gh">' + gapTxt(e, b.text) + "</p>";
+    else if (b.type === "text") h += '<p class="gt">' + gapTxt(e, b.text) + "</p>";
+    else if (b.type === "table") h += '<table class="gtable">' + b.rows.map((r, ri) => "<tr>" + r.map((c) => (b.header && ri === 0 ? "<th>" : "<td>") + gapTxt(e, c) + (b.header && ri === 0 ? "</th>" : "</td>")).join("") + "</tr>").join("") + "</table>";
+    else if (b.type === "flow") h += '<div class="gflow">' + b.steps.map((s) => '<div class="gbox">' + gapTxt(e, s) + "</div>").join('<div class="garrow">&darr;</div>') + "</div>";
+    else if (b.type === "list") h += "<" + (b.ordered ? "ol" : "ul") + ' class="glist">' + b.items.map((s) => "<li>" + gapTxt(e, s) + "</li>").join("") + "</" + (b.ordered ? "ol" : "ul") + ">";
+  });
+  return h + "</div>";
+}
+
+function render() {
+  const e = EXERCISES[cur];
+  const parts = [];
+  parts.push('<div class="exercise-title">Exercise ' + esc(e.id) + "</div>");
+  const left = ['<div class="pane-label">Passage</div><div class="passage">' + (e.passage || []).map((p) => "<p>" + esc(p).replace(/^([A-Z])\s{2,}/, "<b>$1</b>&nbsp; ") + "</p>").join("") + "</div>"];
+  if (e.instr && e.instr.length) parts.push('<div class="instr">' + e.instr.map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>");
+  if (e.options && e.options.length && !e.options.every((o) => /^(Paragraph|Section) [A-Z]$/.test(o[1])))
+    parts.push('<div class="opts">' + e.options.map((o) => "<div><b>" + esc(o[0]) + (/^[A-H]$/.test(o[0]) ? "." : "") + "</b> " + esc(o[1]) + "</div>").join("") + "</div>");
+  if (KIND === "gap") parts.push(gapStim(e));
+  const qs = [];
+  if (KIND === "tfng") e.items.forEach((t, i) => qs.push('<div class="question" data-i="' + i + '"><span class="q">' + (i + 1) + ". " + esc(t) + '</span><select><option value="">-- Choose --</option>' + e.choices.map((c) => '<option value="' + c + '">' + c + "</option>").join("") + '</select><div class="feedback"></div></div>'));
+  if (KIND === "mf") e.items.forEach((t, i) => qs.push('<div class="question" data-i="' + i + '"><span class="q">' + (i + 1) + ". " + esc(t) + '</span><select><option value="">-- Choose --</option>' + e.options.map((o) => '<option value="' + esc(o[0]) + '">' + esc(o[0]) + (/^[A-H]$/.test(o[0]) ? "" : " - " + esc(o[1])) + "</option>").join("") + '</select><div class="feedback"></div></div>'));
+  if (KIND === "sa") e.items.forEach((t, i) => qs.push('<div class="question" data-i="' + i + '"><span class="q">' + (i + 1) + ". " + esc(t) + '</span><input type="text" autocomplete="off" spellcheck="false" /><div class="feedback"></div></div>'));
+  if (KIND === "mcq") e.questions.forEach((q, i) => {
+    const multi = Array.isArray(e.key[i]);
+    qs.push('<div class="question" data-i="' + i + '"><span class="q">' + (e.questions.length > 1 ? i + 1 + ". " : "") + esc(q.q) + (multi ? " (choose " + e.key[i].length + ")" : "") + "</span>" +
+      q.opts.map((o) => '<label class="choice"><input type="' + (multi ? "checkbox" : "radio") + '" name="q' + i + '" value="' + o[0] + '"><span><b>' + o[0] + ".</b> " + esc(o[1]) + "</span></label>").join("") + '<div class="feedback"></div></div>');
+  });
+  $("passagePane").innerHTML = left.join("");
+  $("exercise").innerHTML = parts.join("") + qs.join("");
+  $("passagePane").scrollTop = 0; $("rightPane").scrollTop = 0;
+  $("scoreBox").style.display = "none";
+  $("checkBtn").style.display = "inline-block";
+  $("retryBtn").style.display = "none";
+  const s = saved[e.id];
+  if (s) { fill(s.answers); mark(true); }
+  chips();
+  location.hash = "ex-" + e.id;
+}
+
+function qEl(i) { return $("exercise").querySelector('[data-i="' + i + '"]'); }
+
+function fill(ans) {
+  ans.forEach((a, i) => {
+    const q = qEl(i);
+    if (KIND === "mcq") { const set = setLetters(a); q.querySelectorAll("input").forEach((x) => { x.checked = set.includes(x.value); }); }
+    else if (KIND === "sa" || KIND === "gap") q.querySelector("input,select").value = a;
+    else q.querySelector("select").value = a;
+  });
+}
+
+function collect() {
+  const e = EXERCISES[cur];
+  const n = KIND === "mcq" ? e.questions.length : KIND === "gap" ? e.key.length : e.items.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const q = qEl(i);
+    if (KIND === "mcq") { const v = [...q.querySelectorAll("input:checked")].map((x) => x.value); out.push(Array.isArray(e.key[i]) ? v : v[0] || ""); }
+    else if (KIND === "sa" || KIND === "gap") out.push(q.querySelector("input,select").value.trim());
+    else out.push(q.querySelector("select").value);
+  }
+  return out;
+}
+
+function isRight(e, i, a) {
+  const k = e.key[i];
+  if (KIND === "tfng") return a === k;
+  if (KIND === "mf") return k.includes(a);
+  if (KIND === "mcq") { if (Array.isArray(k)) { const s = setLetters(a); return s.length === k.length && k.every((x) => s.includes(x)); } return a === k; }
+  if (KIND === "gap" && e.bank) return a === k;
+  const alts = SA_ALTS[e.id][i];
+  return alts.includes(norm(a));
+}
+
+function showKey(e, i) {
+  const k = e.key[i];
+  if (KIND === "sa") return e.key[i];
+  if (KIND === "gap") { if (e.bank) { const b = e.bank.find((x) => x[0] === k); return b && b[0] !== b[1] ? k + " - " + b[1] : k; } return k; }
+  if (KIND === "mf") return k.length > 1 ? k.join(" or ") : k[0];
+  if (Array.isArray(k)) return k.join(", ");
+  return k;
+}
+
+function mark(silent) {
+  const e = EXERCISES[cur];
+  const ans = collect();
+  let right = 0;
+  ans.forEach((a, i) => {
+    const ok = isRight(e, i, a);
+    if (ok) right++;
+    const fb = qEl(i).querySelector(".feedback");
+    fb.style.display = "block";
+    fb.className = "feedback " + (ok ? "correct" : "incorrect");
+    fb.textContent = ok ? "✓ Correct: " + showKey(e, i) : "✗ Correct answer: " + showKey(e, i);
+  });
+  $("exercise").querySelectorAll("input,select").forEach((x) => { x.disabled = true; });
+  $("checkBtn").style.display = "none";
+  $("retryBtn").style.display = "inline-block";
+  const total = ans.length;
+  $("scoreBox").style.display = "block";
+  $("scoreBox").innerHTML = '<span class="score-num">' + right + " / " + total + "</span> correct (" + Math.round((right / total) * 100) + "%)";
+  if (!silent) { saved[e.id] = { answers: ans, right: right, total: total }; try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (x) {} }
+  else saved[e.id].right = right;
+  chips();
+}
+
+function chips() {
+  $("chips").innerHTML = EXERCISES.map((e, i) => {
+    const s = saved[e.id];
+    const cls = "chip" + (i === cur ? " cur" : "") + (s ? (s.right === s.total ? " done" : " part") : "");
+    return '<button class="' + cls + '" data-n="' + i + '">' + esc(e.id) + "</button>";
+  }).join("");
+  const doneN = EXERCISES.filter((e) => saved[e.id]).length;
+  $("total").textContent = doneN + " of " + EXERCISES.length + " done";
+  const c = $("chips").querySelector(".cur");
+  if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+$("chips").addEventListener("click", (ev) => { const b = ev.target.closest(".chip"); if (b) { cur = +b.dataset.n; render(); window.scrollTo(0, 0); } });
+$("prevBtn").onclick = () => { if (cur > 0) { cur--; render(); window.scrollTo(0, 0); } };
+$("nextBtn").onclick = () => { if (cur < EXERCISES.length - 1) { cur++; render(); window.scrollTo(0, 0); } };
+$("checkBtn").onclick = () => { if (collect().every((a) => (Array.isArray(a) ? a.length === 0 : a === ""))) { alert("Answer at least one question first."); return; } mark(false); };
+$("retryBtn").onclick = () => { delete saved[EXERCISES[cur].id]; try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (x) {} render(); };
+
+const h = location.hash.match(/ex-(.+)$/);
+if (h) { const n = EXERCISES.findIndex((e) => e.id === decodeURIComponent(h[1])); if (n >= 0) cur = n; }
+render();
+</script>
+<script src="ih-annotate.js" data-roots=".exercise" data-skip=".feedback, .explanation"></script>
+</body>
+</html>
